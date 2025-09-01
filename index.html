@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Simulation System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .atm-container {
+            background: #2c3e50;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+            width: 100%;
+            max-width: 400px;
+            min-height: 600px;
+            position: relative;
+        }
+
+        .atm-header {
+            background: #34495e;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-bottom: 3px solid #3498db;
+        }
+
+        .screen {
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 30px;
+            min-height: 400px;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+
+        .screen h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ff00;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            background: #34495e;
+            color: white;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #00ff00;
+        }
+
+        .button {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .menu-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .menu-buttons .button {
+            margin-bottom: 0;
+        }
+
+        .balance-display {
+            background: #27ae60;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .transaction-history {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .transaction-item {
+            background: #34495e;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .success {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .loading {
+            text-align: center;
+            color: #3498db;
+            font-style: italic;
+        }
+
+        .back-button {
+            background: #e74c3c;
+            margin-top: 20px;
+        }
+
+        .back-button:hover {
+            background: #c0392b;
+        }
+
+        .admin-panel {
+            border: 2px solid #f39c12;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .admin-panel h3 {
+            color: #f39c12;
+            margin-bottom: 15px;
+        }
+
+        .account-item {
+            background: #34495e;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="atm-container">
+        <div class="atm-header">
+            💳 SecureBank ATM
+        </div>
+        <div class="screen" id="screen">
+            <!-- Content will be dynamically loaded here -->
+        </div>
+    </div>
+
+    <script>
+        // Backend Simulation - Database Layer
+        class ATMDatabase {
+            constructor() {
+                // Initialize with sample accounts (in real system, this would be encrypted)
+                this.accounts = {
+                    "1234567890": {
+                        cardNumber: "1234567890",
+                        pin: "1234",
+                        accountNumber: "ACC001",
+                        holderName: "John Doe",
+                        balance: 5000.00,
+                        transactions: [
+                            { type: "Deposit", amount: 5000.00, date: "2025-08-20", balance: 5000.00 }
+                        ],
+                        isBlocked: false,
+                        failedAttempts: 0
+                    },
+                    "9876543210": {
+                        cardNumber: "9876543210",
+                        pin: "5678",
+                        accountNumber: "ACC002",
+                        holderName: "Jane Smith",
+                        balance: 2500.50,
+                        transactions: [
+                            { type: "Deposit", amount: 2500.50, date: "2025-08-19", balance: 2500.50 }
+                        ],
+                        isBlocked: false,
+                        failedAttempts: 0
+                    }
+                };
+                
+                // ATM machine state
+                this.atmCash = 50000.00;
+                this.dailyWithdrawLimit = 2000.00;
+                this.maxFailedAttempts = 3;
+            }
+
+            // Account operations
+            validateCard(cardNumber) {
+                return this.accounts.hasOwnProperty(cardNumber);
+            }
+
+            validatePin(cardNumber, pin) {
+                const account = this.accounts[cardNumber];
+                if (!account) return false;
+                
+                if (account.isBlocked) {
+                    throw new Error("Account is blocked due to multiple failed attempts");
+                }
+
+                if (account.pin === pin) {
+                    account.failedAttempts = 0;
+                    return true;
+                } else {
+                    account.failedAttempts++;
+                    if (account.failedAttempts >= this.maxFailedAttempts) {
+                        account.isBlocked = true;
+                        throw new Error("Account blocked due to multiple failed PIN attempts");
+                    }
+                    return false;
+                }
+            }
+
+            getAccount(cardNumber) {
+                return this.accounts[cardNumber];
+            }
+
+            updateBalance(cardNumber, newBalance) {
+                this.accounts[cardNumber].balance = newBalance;
+            }
+
+            addTransaction(cardNumber, transaction) {
+                this.accounts[cardNumber].transactions.push({
+                    ...transaction,
+                    date: new Date().toISOString().split('T')[0],
+                    balance: this.accounts[cardNumber].balance
+                });
+            }
+
+            checkATMCash() {
+                return this.atmCash;
+            }
+
+            updateATMCash(amount) {
+                this.atmCash -= amount;
+            }
+
+            getAllAccounts() {
+                return this.accounts;
+            }
+        }
+
+        // Backend Service Layer
+        class ATMService {
+            constructor() {
+                this.db = new ATMDatabase();
+                this.currentSession = null;
+            }
+
+            // Authentication
+            async authenticateUser(cardNumber, pin) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        try {
+                            if (!this.db.validateCard(cardNumber)) {
+                                reject(new Error("Invalid card number"));
+                                return;
+                            }
+
+                            if (!this.db.validatePin(cardNumber, pin)) {
+                                reject(new Error("Invalid PIN"));
+                                return;
+                            }
+
+                            const account = this.db.getAccount(cardNumber);
+                            this.currentSession = {
+                                cardNumber: cardNumber,
+                                accountNumber: account.accountNumber,
+                                holderName: account.holderName,
+                                loginTime: new Date()
+                            };
+
+                            resolve({
+                                success: true,
+                                accountHolder: account.holderName,
+                                accountNumber: account.accountNumber
+                            });
+                        } catch (error) {
+                            reject(error);
+                        }
+                    }, 1000); // Simulate network delay
+                });
+            }
+
+            // Balance inquiry
+            async getBalance() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!this.currentSession) {
+                            reject(new Error("No active session"));
+                            return;
+                        }
+
+                        const account = this.db.getAccount(this.currentSession.cardNumber);
+                        resolve({
+                            balance: account.balance,
+                            accountNumber: account.accountNumber,
+                            holderName: account.holderName
+                        });
+                    }, 500);
+                });
+            }
+
+            // Cash withdrawal
+            async withdrawCash(amount) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        try {
+                            if (!this.currentSession) {
+                                reject(new Error("No active session"));
+                                return;
+                            }
+
+                            const account = this.db.getAccount(this.currentSession.cardNumber);
+                            
+                            // Validation checks
+                            if (amount <= 0) {
+                                reject(new Error("Invalid amount"));
+                                return;
+                            }
+
+                            if (amount % 20 !== 0) {
+                                reject(new Error("Amount must be in multiples of $20"));
+                                return;
+                            }
+
+                            if (amount > this.db.dailyWithdrawLimit) {
+                                reject(new Error("Amount exceeds daily withdrawal limit"));
+                                return;
+                            }
+
+                            if (amount > account.balance) {
+                                reject(new Error("Insufficient funds"));
+                                return;
+                            }
+
+                            if (amount > this.db.checkATMCash()) {
+                                reject(new Error("ATM has insufficient cash"));
+                                return;
+                            }
+
+                            // Process withdrawal
+                            const newBalance = account.balance - amount;
+                            this.db.updateBalance(this.currentSession.cardNumber, newBalance);
+                            this.db.updateATMCash(amount);
+                            this.db.addTransaction(this.currentSession.cardNumber, {
+                                type: "Withdrawal",
+                                amount: amount
+                            });
+
+                            resolve({
+                                success: true,
+                                amount: amount,
+                                newBalance: newBalance,
+                                message: "Cash dispensed successfully"
+                            });
+                        } catch (error) {
+                            reject(error);
+                        }
+                    }, 2000); // Simulate cash dispensing time
+                });
+            }
+
+            // Deposit
+            async depositCash(amount) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        try {
+                            if (!this.currentSession) {
+                                reject(new Error("No active session"));
+                                return;
+                            }
+
+                            if (amount <= 0) {
+                                reject(new Error("Invalid amount"));
+                                return;
+                            }
+
+                            const account = this.db.getAccount(this.currentSession.cardNumber);
+                            const newBalance = account.balance + amount;
+                            
+                            this.db.updateBalance(this.currentSession.cardNumber, newBalance);
+                            this.db.addTransaction(this.currentSession.cardNumber, {
+                                type: "Deposit",
+                                amount: amount
+                            });
+
+                            resolve({
+                                success: true,
+                                amount: amount,
+                                newBalance: newBalance,
+                                message: "Deposit successful"
+                            });
+                        } catch (error) {
+                            reject(error);
+                        }
+                    }, 1500);
+                });
+            }
+
+            // Transaction history
+            async getTransactionHistory() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!this.currentSession) {
+                            reject(new Error("No active session"));
+                            return;
+                        }
+
+                        const account = this.db.getAccount(this.currentSession.cardNumber);
+                        resolve({
+                            transactions: account.transactions.slice(-10).reverse(), // Last 10 transactions
+                            accountNumber: account.accountNumber
+                        });
+                    }, 800);
+                });
+            }
+
+            // Admin functions
+            async getSystemStatus() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({
+                            atmCash: this.db.atmCash,
+                            totalAccounts: Object.keys(this.db.accounts).length,
+                            accounts: this.db.getAllAccounts()
+                        });
+                    }, 500);
+                });
+            }
+
+            // Logout
+            logout() {
+                this.currentSession = null;
+            }
+
+            getCurrentSession() {
+                return this.currentSession;
+            }
+        }
+
+        // Frontend Application
+        class ATMApp {
+            constructor() {
+                this.atmService = new ATMService();
+                this.screen = document.getElementById('screen');
+                this.currentScreen = 'login';
+                this.showLoginScreen();
+            }
+
+            showScreen(content) {
+                this.screen.innerHTML = content;
+            }
+
+            showLoginScreen() {
+                this.currentScreen = 'login';
+                this.showScreen(`
+                    <h2>Welcome to SecureBank ATM</h2>
+                    <div class="input-group">
+                        <label>Card Number:</label>
+                        <input type="text" id="cardNumber" maxlength="10" placeholder="Enter card number">
+                    </div>
+                    <div class="input-group">
+                        <label>PIN:</label>
+                        <input type="password" id="pin" maxlength="4" placeholder="Enter PIN">
+                    </div>
+                    <button class="button" onclick="app.login()">Login</button>
+                    <button class="button" onclick="app.showAdminPanel()" style="background: #f39c12;">Admin Panel</button>
+                    <div style="margin-top: 20px; font-size: 12px; color: #7f8c8d;">
+                        Demo Accounts:<br>
+                        Card: 1234567890, PIN: 1234<br>
+                        Card: 9876543210, PIN: 5678
+                    </div>
+                `);
+            }
+
+            async login() {
+                const cardNumber = document.getElementById('cardNumber').value;
+                const pin = document.getElementById('pin').value;
+
+                if (!cardNumber || !pin) {
+                    this.showError('Please enter both card number and PIN');
+                    return;
+                }
+
+                this.showLoading('Authenticating...');
+
+                try {
+                    const result = await this.atmService.authenticateUser(cardNumber, pin);
+                    this.showMainMenu(result.accountHolder);
+                } catch (error) {
+                    this.showError(error.message);
+                    setTimeout(() => this.showLoginScreen(), 3000);
+                }
+            }
+
+            showMainMenu(accountHolder) {
+                this.currentScreen = 'mainMenu';
+                this.showScreen(`
+                    <h2>Welcome, ${accountHolder}</h2>
+                    <p style="text-align: center; color: #3498db; margin-bottom: 20px;">
+                        Please select a transaction:
+                    </p>
+                    <div class="menu-buttons">
+                        <button class="button" onclick="app.showBalance()">Balance Inquiry</button>
+                        <button class="button" onclick="app.showWithdraw()">Cash Withdrawal</button>
+                        <button class="button" onclick="app.showDeposit()">Cash Deposit</button>
+                        <button class="button" onclick="app.showHistory()">Transaction History</button>
+                    </div>
+                    <button class="button back-button" onclick="app.logout()">Logout</button>
+                `);
+            }
+
+            async showBalance() {
+                this.showLoading('Retrieving balance...');
+                
+                try {
+                    const result = await this.atmService.getBalance();
+                    this.showScreen(`
+                        <h2>Balance Inquiry</h2>
+                        <div class="balance-display">
+                            $${result.balance.toFixed(2)}
+                        </div>
+                        <p style="text-align: center;">
+                            Account: ${result.accountNumber}<br>
+                            Holder: ${result.holderName}
+                        </p>
+                        <button class="button" onclick="app.showMainMenu('${result.holderName}')">Back to Menu</button>
+                    `);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            showWithdraw() {
+                this.currentScreen = 'withdraw';
+                this.showScreen(`
+                    <h2>Cash Withdrawal</h2>
+                    <div class="input-group">
+                        <label>Amount (multiples of $20):</label>
+                        <input type="number" id="withdrawAmount" placeholder="Enter amount" step="20" min="20">
+                    </div>
+                    <div class="menu-buttons">
+                        <button class="button" onclick="app.quickWithdraw(20)">$20</button>
+                        <button class="button" onclick="app.quickWithdraw(40)">$40</button>
+                        <button class="button" onclick="app.quickWithdraw(60)">$60</button>
+                        <button class="button" onclick="app.quickWithdraw(100)">$100</button>
+                        <button class="button" onclick="app.quickWithdraw(200)">$200</button>
+                        <button class="button" onclick="app.processWithdraw()">Other Amount</button>
+                    </div>
+                    <button class="button back-button" onclick="app.backToMenu()">Back</button>
+                `);
+            }
+
+            quickWithdraw(amount) {
+                document.getElementById('withdrawAmount').value = amount;
+                this.processWithdraw();
+            }
+
+            async processWithdraw() {
+                const amount = parseFloat(document.getElementById('withdrawAmount').value);
+                
+                if (!amount) {
+                    this.showError('Please enter a valid amount');
+                    return;
+                }
+
+                this.showLoading('Processing withdrawal...');
+
+                try {
+                    const result = await this.atmService.withdrawCash(amount);
+                    this.showSuccess(`
+                        ${result.message}<br><br>
+                        Amount: $${result.amount.toFixed(2)}<br>
+                        New Balance: $${result.newBalance.toFixed(2)}<br><br>
+                        Please take your cash.
+                    `);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            showDeposit() {
+                this.currentScreen = 'deposit';
+                this.showScreen(`
+                    <h2>Cash Deposit</h2>
+                    <div class="input-group">
+                        <label>Amount:</label>
+                        <input type="number" id="depositAmount" placeholder="Enter amount" step="0.01" min="0.01">
+                    </div>
+                    <button class="button" onclick="app.processDeposit()">Deposit Cash</button>
+                    <button class="button back-button" onclick="app.backToMenu()">Back</button>
+                `);
+            }
+
+            async processDeposit() {
+                const amount = parseFloat(document.getElementById('depositAmount').value);
+                
+                if (!amount) {
+                    this.showError('Please enter a valid amount');
+                    return;
+                }
+
+                this.showLoading('Processing deposit...');
+
+                try {
+                    const result = await this.atmService.depositCash(amount);
+                    this.showSuccess(`
+                        ${result.message}<br><br>
+                        Amount: $${result.amount.toFixed(2)}<br>
+                        New Balance: $${result.newBalance.toFixed(2)}
+                    `);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            async showHistory() {
+                this.showLoading('Loading transaction history...');
+
+                try {
+                    const result = await this.atmService.getTransactionHistory();
+                    let historyHTML = `
+                        <h2>Transaction History</h2>
+                        <p style="text-align: center; margin-bottom: 15px;">
+                            Account: ${result.accountNumber}
+                        </p>
+                        <div class="transaction-history">
+                    `;
+
+                    if (result.transactions.length === 0) {
+                        historyHTML += '<p style="text-align: center;">No transactions found</p>';
+                    } else {
+                        result.transactions.forEach(tx => {
+                            const typeColor = tx.type === 'Withdrawal' ? '#e74c3c' : '#27ae60';
+                            historyHTML += `
+                                <div class="transaction-item">
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: ${typeColor}; font-weight: bold;">${tx.type}</span>
+                                        <span>$${tx.amount.toFixed(2)}</span>
+                                    </div>
+                                    <div style="font-size: 12px; color: #bdc3c7; margin-top: 5px;">
+                                        ${tx.date} | Balance: $${tx.balance.toFixed(2)}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    historyHTML += `
+                        </div>
+                        <button class="button" onclick="app.backToMenu()">Back to Menu</button>
+                    `;
+
+                    this.showScreen(historyHTML);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            async showAdminPanel() {
+                this.showLoading('Loading admin panel...');
+
+                try {
+                    const status = await this.atmService.getSystemStatus();
+                    let adminHTML = `
+                        <h2>Admin Panel</h2>
+                        <div class="admin-panel">
+                            <h3>System Status</h3>
+                            <div class="account-item">
+                                <span>ATM Cash:</span>
+                                <span style="color: #27ae60;">$${status.atmCash.toFixed(2)}</span>
+                            </div>
+                            <div class="account-item">
+                                <span>Total Accounts:</span>
+                                <span>${status.totalAccounts}</span>
+                            </div>
+                        </div>
+                        <div class="admin-panel">
+                            <h3>Account Overview</h3>
+                    `;
+
+                    Object.values(status.accounts).forEach(account => {
+                        const statusColor = account.isBlocked ? '#e74c3c' : '#27ae60';
+                        const statusText = account.isBlocked ? 'BLOCKED' : 'ACTIVE';
+                        adminHTML += `
+                            <div class="account-item">
+                                <div>
+                                    <div>${account.holderName}</div>
+                                    <div style="font-size: 12px; color: #bdc3c7;">${account.accountNumber}</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="color: ${statusColor}; font-weight: bold;">${statusText}</div>
+                                    <div style="font-size: 12px;">$${account.balance.toFixed(2)}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    adminHTML += `
+                        </div>
+                        <button class="button back-button" onclick="app.showLoginScreen()">Back to Login</button>
+                    `;
+
+                    this.showScreen(adminHTML);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            async backToMenu() {
+                const session = this.atmService.getCurrentSession();
+                if (session) {
+                    this.showMainMenu(session.holderName);
+                } else {
+                    this.showLoginScreen();
+                }
+            }
+
+            logout() {
+                this.atmService.logout();
+                this.showScreen(`
+                    <h2>Thank You!</h2>
+                    <p style="text-align: center; margin: 40px 0; font-size: 18px;">
+                        Thank you for using SecureBank ATM.<br><br>
+                        Please take your card and receipt.
+                    </p>
+                    <div class="loading">Returning to main screen...</div>
+                `);
+                setTimeout(() => this.showLoginScreen(), 3000);
+            }
+
+            showLoading(message) {
+                this.showScreen(`
+                    <div style="text-align: center; padding: 60px 20px;">
+                        <div style="font-size: 48px; margin-bottom: 20px; animation: spin 1s linear infinite;">⟳</div>
+                        <div class="loading">${message}</div>
+                    </div>
+                    <style>
+                        @keyframes spin {
+                            from { transform: rotate(0deg); }
+                            to { transform: rotate(360deg); }
+                        }
+                    </style>
+                `);
+            }
+
+            showError(message) {
+                this.showScreen(`
+                    <h2>Error</h2>
+                    <div class="error">${message}</div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <div class="loading">Returning to previous screen...</div>
+                    </div>
+                `);
+            }
+
+            showSuccess(message) {
+                this.showScreen(`
+                    <h2>Transaction Successful</h2>
+                    <div class="success">${message}</div>
+                    <button class="button" onclick="app.backToMenu()" style="margin-top: 20px;">Continue</button>
+                `);
+            }
+        }
+
+        // Initialize the application
+        let app;
+        window.onload = function() {
+            app = new ATMApp();
+        };
+    </script>
+</body>
+</html>
